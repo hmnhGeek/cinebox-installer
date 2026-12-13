@@ -21,6 +21,8 @@
 .PARAMETER UseWorkingTree  Build uncommitted working-tree files, not HEAD.
 .PARAMETER SkipTest  Skip the runtime probe, the smoke test and the installer tests.
 .PARAMETER NoInstaller  Build only the app folder and zip, not CineBox-Setup-<Version>.exe.
+.PARAMETER FfmpegZipPath  Use an already downloaded FFmpeg zip (still checksum-verified)
+                  instead of downloading one into %LOCALAPPDATA%\cinebox-build-cache.
 #>
 [CmdletBinding()]
 param(
@@ -30,7 +32,8 @@ param(
   [string]$UiRepo = "",
   [switch]$UseWorkingTree,
   [switch]$SkipTest,
-  [switch]$NoInstaller
+  [switch]$NoInstaller,
+  [string]$FfmpegZipPath = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -62,6 +65,33 @@ function Remove-Tree([string]$path) {
     Where-Object { $_.Attributes -band [IO.FileAttributes]::ReparsePoint } |
     ForEach-Object { cmd /c rmdir `"$($_.FullName)`" | Out-Null }
   Remove-Item -LiteralPath $path -Recurse -Force
+}
+
+# FFmpeg is bundled so users do not have to install it. The download is pinned
+# to one version and verified against its published SHA-256 before use.
+$FfmpegVersion = "9.1"
+$FfmpegUrl = "https://www.gyan.dev/ffmpeg/builds/packages/ffmpeg-$FfmpegVersion-essentials_build.zip"
+$FfmpegSha256 = "b9bbbb3acece000cbeec994f856649354e52c773807841e78908374b24d658fd"
+$FfmpegCache = Join-Path $env:LOCALAPPDATA "cinebox-build-cache"
+
+function Get-FfmpegZip {
+  if ($FfmpegZipPath) {
+    if (-not (Test-Path $FfmpegZipPath)) { Fail "FFmpeg zip not found: $FfmpegZipPath" }
+    $zipFile = (Resolve-Path $FfmpegZipPath).Path
+  } else {
+    New-Item -ItemType Directory -Force -Path $FfmpegCache | Out-Null
+    $zipFile = Join-Path $FfmpegCache "ffmpeg-$FfmpegVersion-essentials_build.zip"
+    if (-not (Test-Path $zipFile)) {
+      Write-Host "Downloading FFmpeg $FfmpegVersion (about 114 MB) from gyan.dev ..."
+      $ProgressPreference = "SilentlyContinue"
+      Invoke-WebRequest -Uri $FfmpegUrl -OutFile $zipFile -UseBasicParsing
+    }
+  }
+  $actual = (Get-FileHash -Algorithm SHA256 -LiteralPath $zipFile).Hash.ToLowerInvariant()
+  if ($actual -ne $FfmpegSha256) {
+    Fail "FFmpeg zip checksum mismatch ($zipFile). Expected $FfmpegSha256 but got $actual. Delete it and retry."
+  }
+  return $zipFile
 }
 
 # ---------------------------------------------------------------- guards
@@ -225,6 +255,22 @@ if (-not (Test-Path (Join-Path $AppDist "$AppName.exe"))) { Fail "jpackage did n
 
 $appFolder = Join-Path $AppDist "app"
 Copy-Item $uiOut (Join-Path $appFolder "ui") -Recurse
+
+# ---------------------------------------------------------------- FFmpeg
+Step "Bundling FFmpeg (ffmpeg.exe and ffprobe.exe)"
+$ffZip = Get-FfmpegZip
+$ffExtract = Join-Path $Work "ffmpeg-extract"
+Expand-Archive -LiteralPath $ffZip -DestinationPath $ffExtract -Force
+$ffRoot = Get-ChildItem $ffExtract -Directory | Select-Object -First 1
+$ffDest = Join-Path $appFolder "ffmpeg"
+New-Item -ItemType Directory -Path $ffDest | Out-Null
+foreach ($tool in "ffmpeg.exe", "ffprobe.exe") {
+  $src = Join-Path $ffRoot.FullName "bin\$tool"
+  if (-not (Test-Path $src)) { Fail "$tool was not found in the FFmpeg download." }
+  Copy-Item $src $ffDest
+}
+Copy-Item (Join-Path $ffRoot.FullName "LICENSE") (Join-Path $ffDest "LICENSE.txt")
+Write-Host ("FFmpeg {0} bundled ({1} MB)" -f $FfmpegVersion, [math]::Round(((Get-ChildItem $ffDest -File | Measure-Object Length -Sum).Sum) / 1MB))
 @(
   "CineBox standalone build",
   "built (UTC): $((Get-Date).ToUniversalTime().ToString('yyyy-MM-dd HH:mm'))",
@@ -291,6 +337,14 @@ if (-not $SkipTest) {
     $results += , @("Bound to this computer only", ((Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1).LocalAddress -eq "127.0.0.1"))
     $log = Join-Path $smoke "logs\cinebox.log"
     $results += , @("Backend log written", ((Test-Path $log) -and ((Get-Content $log -Raw) -match "Started CineBoxApplication")))
+
+    foreach ($tool in "ffmpeg", "ffprobe") {
+      $exe = Join-Path $appFolder "ffmpeg\$tool.exe"
+      $ok = $false
+      if (Test-Path $exe) { & $exe -version *> $null; $ok = ($LASTEXITCODE -eq 0) }
+      $results += , @("Bundled $tool runs", $ok)
+    }
+    $results += , @("FFmpeg licence file shipped", (Test-Path (Join-Path $appFolder "ffmpeg\LICENSE.txt")))
 
     # A second launch on the same data folder must not start a second server.
     $second = Start-Process -FilePath (Join-Path $AppDist "$AppName.exe") -PassThru
