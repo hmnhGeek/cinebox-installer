@@ -4,6 +4,10 @@ All notable changes to the CineBox installer and standalone build tooling are re
 
 ## Unreleased
 
+## 1.2.0 - 2026-12-13
+
+No functional changes to the tooling. The default build version is aligned with the CineBox 1.2.0 release (hover preview generation rebuilt, Tasks menu, Library maintenance settings).
+
 ## 1.1.0 - 2026-12-13
 
 ### Added
