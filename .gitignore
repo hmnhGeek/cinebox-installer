@@ -1,0 +1,7 @@
+# build output
+build/
+out/
+*.class
+*.log
+*.exe
+*.zip
