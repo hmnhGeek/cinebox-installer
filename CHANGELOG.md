@@ -4,6 +4,8 @@ All notable changes to the CineBox installer and standalone build tooling are re
 
 ## Unreleased
 
+## 1.1.0 - 2026-12-13
+
 ### Added
 - The build now bundles FFmpeg 9.1 (`ffmpeg.exe`, `ffprobe.exe` and its licence) inside the app folder, so CineBox needs no separate FFmpeg install. The download is pinned and verified against its SHA-256, cached under `%LOCALAPPDATA%\cinebox-build-cache`, or taken from `-FfmpegZipPath`.
 - The launcher points the backend at the bundled tools through `CINEBOX_FFMPEG_DIR` (requires the matching backend change).
