@@ -106,6 +106,13 @@ public final class Launcher {
             System.setProperty("server.address",
                     lan ? "0.0.0.0" : "127.0.0.1");
             System.setProperty("cinebox.standalone.ui-dir", slash(uiDir));
+
+            // Use the FFmpeg tools shipped inside the app folder, when present.
+            Path ffmpegDir = appDir.resolve("ffmpeg");
+            if (Files.isRegularFile(ffmpegDir.resolve("ffmpeg.exe"))
+                    && Files.isRegularFile(ffmpegDir.resolve("ffprobe.exe"))) {
+                System.setProperty("CINEBOX_FFMPEG_DIR", slash(ffmpegDir));
+            }
             System.setProperty("logging.file.name",
                     slash(logsDir.resolve("cinebox.log")));
             System.setProperty("spring.main.banner-mode", "off");
