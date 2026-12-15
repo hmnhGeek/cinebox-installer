@@ -4,6 +4,10 @@ All notable changes to the CineBox installer and standalone build tooling are re
 
 ## Unreleased
 
+## 1.2.1 - 2026-12-15
+
+The default build version is aligned with the CineBox 1.2.1 release.
+
 ### Added
 - `README.md` stating that the tooling and its branding are all rights reserved, `BRAND.md` reserving the CineBox name, logo and artwork, `SECURITY.md`, and `.github/CODEOWNERS`.
 
