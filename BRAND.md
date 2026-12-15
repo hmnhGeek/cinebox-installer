@@ -1,6 +1,6 @@
 # CineBox brand and asset policy
 
-Copyright (c) 2026 hmnhGeek. All rights reserved for the items listed below.
+Copyright (c) 2026 [Himanshu Sharma](https://github.com/hmnhGeek). All rights reserved for the items listed below.
 
 The source code in this project is released under the MIT licence (see `LICENSE`, where one is present). **That licence does not cover the CineBox name, logo or artwork.** Those stay the property of the project owner and may not be used except as described here.
 
