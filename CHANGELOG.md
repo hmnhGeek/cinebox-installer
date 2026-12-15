@@ -4,6 +4,12 @@ All notable changes to the CineBox installer and standalone build tooling are re
 
 ## Unreleased
 
+### Added
+- `README.md` stating that the tooling and its branding are all rights reserved, `BRAND.md` reserving the CineBox name, logo and artwork, `SECURITY.md`, and `.github/CODEOWNERS`.
+
+### Changed
+- The copyright holder is now named as Himanshu Sharma, linked to the GitHub profile, in the brand policy and README.
+
 ## 1.2.0 - 2026-12-13
 
 No functional changes to the tooling. The default build version is aligned with the CineBox 1.2.0 release (hover preview generation rebuilt, Tasks menu, Library maintenance settings).
