@@ -95,7 +95,7 @@ $W = 220; $H = 440
 $c = New-Canvas $W $H; $g = $c.G
 $hero = [System.Drawing.Image]::FromFile((Join-Path $Brand "hero.jpg"))
 $srcH = $hero.Height; $srcW = [int]($srcH * $W / $H)               # full height, 1:2 slice
-$srcX = [int]([math]::Min($hero.Width - $srcW, [math]::Max(0, $hero.Width * 0.5 - $srcW / 2)))  # centred on the screen and aisle
+$srcX = [int]([math]::Min($hero.Width - $srcW, [math]::Max(0, $hero.Width * 0.38 - $srcW / 2)))  # a whole film frame, clear of the play mark
 $g.DrawImage($hero, (New-Object System.Drawing.Rectangle(0, 0, $W, $H)), $srcX, 0, $srcW, $srcH, [System.Drawing.GraphicsUnit]::Pixel)
 # darken: heavier at the top (behind the logo) and bottom (behind the tagline)
 $rect = New-Object System.Drawing.Rectangle(0, 0, $W, $H)
