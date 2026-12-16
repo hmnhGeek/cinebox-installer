@@ -8,7 +8,7 @@
   Inputs (.\brand, copied from player-api-ui):
     app-icon-source.png  public\logo.png          (C + play mark on black)
     wordmark.png         src\assets\logo.png      ("CineBox" wordmark)
-    hero.jpg             src\assets\libhero.jpg   (cinema photo)
+    hero.jpg             src\assets\libhero.jpg   (cinema artwork)
 
   Outputs (into -OutDir):
     cinebox.ico   multi-size Windows icon (exe, installer, shortcuts)
@@ -95,7 +95,7 @@ $W = 220; $H = 440
 $c = New-Canvas $W $H; $g = $c.G
 $hero = [System.Drawing.Image]::FromFile((Join-Path $Brand "hero.jpg"))
 $srcH = $hero.Height; $srcW = [int]($srcH * $W / $H)               # full height, 1:2 slice
-$srcX = [int]([math]::Min($hero.Width - $srcW, [math]::Max(0, $hero.Width * 0.62 - $srcW / 2)))  # keep the popcorn
+$srcX = [int]([math]::Min($hero.Width - $srcW, [math]::Max(0, $hero.Width * 0.5 - $srcW / 2)))  # centred on the screen and aisle
 $g.DrawImage($hero, (New-Object System.Drawing.Rectangle(0, 0, $W, $H)), $srcX, 0, $srcW, $srcH, [System.Drawing.GraphicsUnit]::Pixel)
 # darken: heavier at the top (behind the logo) and bottom (behind the tagline)
 $rect = New-Object System.Drawing.Rectangle(0, 0, $W, $H)
