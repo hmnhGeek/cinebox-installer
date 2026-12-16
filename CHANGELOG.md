@@ -4,6 +4,10 @@ All notable changes to the CineBox installer and standalone build tooling are re
 
 ## Unreleased
 
+## 1.3.1 - 2026-12-16
+
+New start-up and installer artwork, and the installed version on the start-up window.
+
 ### Changed
 - New film strip artwork for the start-up window and the installer side panel.
 - The start-up window shows the installed CineBox version.
