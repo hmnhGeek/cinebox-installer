@@ -462,6 +462,16 @@ public final class Launcher {
                         int tw = g.getFontMetrics().stringWidth(text);
                         g.drawString(text, (w - tw) / 2, h - 62);
 
+                        // The installed version; jpackage sets this from --app-version.
+                        String version = System.getProperty("jpackage.app-version");
+                        if (version != null && !version.isBlank()) {
+                            String label = "Version " + version;
+                            g.setFont(new Font("Segoe UI", Font.PLAIN, 11));
+                            g.setColor(new Color(0xC4, 0xA6, 0x6A, 190));
+                            int vw = g.getFontMetrics().stringWidth(label);
+                            g.drawString(label, w - vw - 16, h - 14);
+                        }
+
                         // Indeterminate bar: a soft gold glint easing along a hairline track.
                         float barX = (w - barW) / 2f;
                         float barY = h - barBottom - barH;
