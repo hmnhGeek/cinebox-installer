@@ -73,11 +73,9 @@ try {
   Check "Apps & features entry registered" ($reg -and $reg.DisplayName -eq "CineBox" -and $reg.InstallLocation -eq $installDir -and $reg.UninstallString -like "*-Uninstall*")
   Check "Uninstaller copy kept inside the install" (Test-Path "$installDir\uninstall\setup.ps1")
   Check "No library data was created by installing" (-not (Test-Path "$dataDir\data"))
-  Check "Network access is on by default for a new install" ((Get-Content "$dataDir\settings.properties" -ErrorAction SilentlyContinue) -contains "allowLan=true")
-  $code = Run-Setup $setup @("-InstallDir", "`"$installDir`"", "-NoLaunch", "-LocalOnly")
-  $sb0 = [IO.File]::ReadAllBytes("$dataDir\settings.properties")
-  Check "The settings file has no byte-order mark (Java would misread the key)" ($sb0[0] -eq [byte][char]'a')
-  Check "-LocalOnly turns network access off" ($code -eq 0 -and (Get-Content "$dataDir\settings.properties") -contains "allowLan=false")
+  # What an older version left behind must not open CineBox to the network.
+  New-Item -ItemType Directory -Force -Path $dataDir | Out-Null
+  Set-Content "$dataDir\settings.properties" "allowLan=true" -Encoding ASCII
 
   # --- the installed app runs (and stays running for the update test) -----------
   foreach ($n in "CINEBOX_DATA_DIR", "CINEBOX_NO_BROWSER", "CINEBOX_DB_PATH") { $saved[$n] = [Environment]::GetEnvironmentVariable($n) }
@@ -92,6 +90,7 @@ try {
     try { $apiOk = ((Invoke-WebRequest "http://127.0.0.1:$port/api/v1/collections" -UseBasicParsing -TimeoutSec 20).StatusCode -eq 200) } catch { }
   }
   Check "The installed app starts and serves its API" $apiOk
+  Check "...on this computer only, whatever an older version had saved" ($apiOk -and (@(Get-NetTCPConnection -LocalPort $port -State Listen).LocalAddress -join ",") -eq "127.0.0.1")
   Check "...and created its fresh database in the data folder" (Test-Path "$dataDir\data\cinebox.db")
   $dbSizeBefore = if (Test-Path "$dataDir\data\cinebox.db") { (Get-Item "$dataDir\data\cinebox.db").Length } else { -1 }
 
@@ -100,7 +99,6 @@ try {
   Check "Update over a running install succeeds (it closes the app)" ($code -eq 0)
   Check "...the running app was stopped" ($started.HasExited)
   Check "...the library data was kept" ((Test-Path "$dataDir\data\cinebox.db") -and ((Get-Item "$dataDir\data\cinebox.db").Length -ge $dbSizeBefore))
-  Check "...the network-access choice was kept (silent update)" ((Get-Content "$dataDir\settings.properties") -contains "allowLan=false")
   Check "...and the app is still installed" ((Test-Path "$installDir\CineBox.exe") -and (Test-Path $regPath))
 
   # --- uninstall (data kept) ----------------------------------------------------
@@ -120,7 +118,7 @@ try {
   Check "Reinstall succeeds and picks the kept data back up" ($code -eq 0 -and (Test-Path "$dataDir\data\cinebox.db"))
   Check "-NoDesktopShortcut is honoured" (-not (Test-Path "$desktop\CineBox.lnk"))
   $code = Run-Setup $setup @("-InstallDir", "`"$installDir`"", "-NoLaunch", "-NoDesktopShortcut", "-AllowLan")
-  Check "-AllowLan turns network access on" ($code -eq 0 -and (Get-Content "$dataDir\settings.properties") -contains "allowLan=true")
+  Check "The old -AllowLan switch is still accepted" ($code -eq 0)
   $code = Run-Setup "$installDir\uninstall\setup.ps1" @("-Uninstall", "-DeleteData")
   Check "Uninstall with 'delete my data' succeeds" ($code -eq 0)
   Check "Library data deleted only when asked" (-not (Test-Path $dataDir))
