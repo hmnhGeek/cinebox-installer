@@ -4,6 +4,18 @@ All notable changes to the CineBox installer and standalone build tooling are re
 
 ## Unreleased
 
+### Added
+- LAN mode in the tray menu: turn it on to see the exact address for other devices and the code they must enter, and turn it off to disconnect them.
+- The LAN mode window lists the verified devices, with Disconnect for each one and Disconnect all.
+- The LAN mode window says when Windows Firewall keeps other devices out, and can allow CineBox for the local network after Windows asks for approval.
+
+### Changed
+- The start-up window says "Starting your server...".
+- CineBox always starts on this computer only. A network choice saved by an older version, and `CINEBOX_ALLOW_LAN`, are ignored.
+
+### Removed
+- The network-access option in the installer. `-AllowLan` and `-LocalOnly` are still accepted but do nothing.
+
 ## 1.5.0 - 2026-12-20
 
 The installer wording covers photos, and the default build version is aligned with the CineBox 1.5.0 release.

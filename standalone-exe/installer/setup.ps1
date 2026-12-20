@@ -28,8 +28,8 @@
 
   Parameters other than -Uninstall exist for silent use and for tests:
   -Silent, -InstallDir, -NoDesktopShortcut, -NoLaunch, -DeleteData,
-  -AllowLan / -LocalOnly (let other devices on the network open CineBox, or
-  not; silent default: allow on a new install, keep the choice on an update),
+  -AllowLan / -LocalOnly (accepted for older scripts, no effect: CineBox always
+  starts on this computer only, and LAN mode is turned on from its tray menu),
   -DataDir, -RegistryName, -StartMenuDir, -DesktopDir, -PayloadZip.
   Exit codes: 0 done, 1 error, 2 cancelled.
 #>
@@ -96,32 +96,6 @@ function Ask-YesNo([string]$text, [string]$title = "CineBox") {
 }
 
 function Full([string]$path) { return [IO.Path]::GetFullPath($path).TrimEnd('\') }
-
-# Network access is stored in <data folder>\settings.properties as
-# allowLan=true|false, which the launcher reads at start. Only this one file
-# is written here; the database and profiles are never touched.
-$SettingsFile = Join-Path $DataDir "settings.properties"
-
-# $true / $false, or $null when nothing has been chosen yet.
-function Get-LanSetting {
-  if (-not (Test-Path -LiteralPath $SettingsFile)) { return $null }
-  foreach ($line in (Get-Content -LiteralPath $SettingsFile -ErrorAction SilentlyContinue)) {
-    if ($line -match '^\s*allowLan\s*=\s*(\w+)\s*$') { return ($Matches[1] -ieq "true") }
-  }
-  return $null
-}
-
-function Set-LanSetting([bool]$allow) {
-  New-Item -ItemType Directory -Force -Path $DataDir | Out-Null
-  $kept = @()
-  if (Test-Path -LiteralPath $SettingsFile) {
-    $kept = @(Get-Content -LiteralPath $SettingsFile | Where-Object { $_ -notmatch '^\s*allowLan\s*=' })
-  }
-  $value = if ($allow) { "true" } else { "false" }
-  # ASCII: Windows PowerShell's "UTF8" adds a byte-order mark that Java would read as part of the key.
-  Set-Content -LiteralPath $SettingsFile -Value (@($kept) + "allowLan=$value") -Encoding ASCII
-  Log "allowLan=$value"
-}
 
 function Is-Inside([string]$child, [string]$parent) {
   $c = (Full $child) + '\'
@@ -456,8 +430,7 @@ function Show-InstallPage([string]$initialDir) {
   $browse = Add-Btn $f "Browse..." 430 137 96 $false
   $desk = Add-Check $f "Create a desktop shortcut" 34 182 300 $true
   $run = Add-Check $f "Start CineBox when setup finishes" 34 210 320 $true
-  $lanBox = Add-Check $f "Let other devices on my network open CineBox (phone, TV, other PCs)" 34 238 492 $true
-  [void](Add-Text $f ("Your movies and photos stay exactly where they are: CineBox never copies or moves them, and setup never touches your media folders.`n`nYour library data is kept separately in $DataDir, so updating or removing the app never erases it.`n`nNetwork access has no sign-in: only turn it on for a network you trust.") 34 276 492 100 $Ink.Muted 9)
+  [void](Add-Text $f ("Your movies and photos stay exactly where they are: CineBox never copies or moves them, and setup never touches your media folders.`n`nYour library data is kept separately in $DataDir, so updating or removing the app never erases it.`n`nTo watch on a phone, TV or another PC, right-click the CineBox tray icon and choose Turn on LAN mode.") 34 250 492 120 $Ink.Muted 9)
   $install = Add-Btn $f "Install" 328 388 96 $true
   $cancel = Add-Btn $f "Cancel" 430 388 96 $false
   $state = @{ Result = "cancel" }
@@ -475,7 +448,7 @@ function Show-InstallPage([string]$initialDir) {
   $f.AcceptButton = $install; $f.CancelButton = $cancel
   $f.ActiveControl = $install
   [void]$f.ShowDialog()
-  return @{ Result = $state.Result; Dir = $box.Text.Trim(); Desktop = $desk.Checked; Launch = $run.Checked; Lan = $lanBox.Checked }
+  return @{ Result = $state.Result; Dir = $box.Text.Trim(); Desktop = $desk.Checked; Launch = $run.Checked }
 }
 
 # Page 1 (already installed): update, uninstall or cancel.
@@ -483,9 +456,7 @@ function Show-ManagePage([string]$dir, [string]$oldVersion) {
   $f = New-Page $PageHeight
   Add-Header $f "CineBox is installed" "Version $oldVersion at $dir"
   [void](Add-Text $f ("Update installs version $NewVersion over the existing one and keeps all your library data.`n`nUninstall removes the app. Your movies are never touched.") 34 118 492 80 $Ink.Muted 9.5)
-  $current = Get-LanSetting
-  $lanBox = Add-Check $f "Let other devices on my network open CineBox" 34 210 492 ($current -ne $false)
-  [void](Add-Text $f "Applies the next time CineBox starts. There is no sign-in, so only use it on a network you trust." 56 238 470 40 $Ink.Muted 9)
+  [void](Add-Text $f "CineBox opens on this computer only. To watch on a phone, TV or another PC, right-click its tray icon and choose Turn on LAN mode." 34 210 492 50 $Ink.Muted 9.5)
   $update = Add-Btn $f "Update to $NewVersion" 190 388 150 $true
   $remove = Add-Btn $f "Uninstall" 348 388 100 $false
   $cancel = Add-Btn $f "Cancel" 456 388 70 $false
@@ -495,7 +466,7 @@ function Show-ManagePage([string]$dir, [string]$oldVersion) {
   $cancel.Add_Click({ $f.Close() })
   $f.CancelButton = $cancel
   [void]$f.ShowDialog()
-  return @{ Result = $state.Result; Lan = $lanBox.Checked }
+  return @{ Result = $state.Result }
 }
 
 # Uninstall confirmation, with the data choice (kept by default).
@@ -588,10 +559,6 @@ try {
   $targetDir = if ($InstallDir) { $InstallDir } elseif ($installedDir) { $installedDir } else { $DefaultInstallDir }
   $desktop = -not $NoDesktopShortcut
   $launch = -not $NoLaunch
-  # Network access: $null means "leave the saved choice alone".
-  $lan = $null
-  if ($AllowLan) { $lan = $true } elseif ($LocalOnly) { $lan = $false }
-  elseif ($null -eq (Get-LanSetting) -and -not $installedDir) { $lan = $true }
 
   if (-not $Silent) {
     if ($installedDir) {
@@ -599,23 +566,21 @@ try {
       $choice = Show-ManagePage $installedDir $oldVersion
       if ($choice.Result -eq "uninstall") { Invoke-Uninstall-Flow $installedDir; exit 0 }
       if ($choice.Result -ne "update") { exit 2 }
-      $lan = [bool]$choice.Lan
       $targetDir = $installedDir
       $marker = Read-Marker $installedDir
       $desktop = [bool](@($marker.shortcuts) | Where-Object { $_ -and ((Split-Path $_ -Parent) -ieq (Full $DesktopDir)) })
     } else {
       $page = Show-InstallPage $targetDir
       if ($page.Result -ne "install") { exit 2 }
-      $targetDir = $page.Dir; $desktop = $page.Desktop; $launch = $page.Launch; $lan = [bool]$page.Lan
+      $targetDir = $page.Dir; $desktop = $page.Desktop; $launch = $page.Launch
     }
   }
 
   $w = Show-Working "Installing CineBox..."
   try { $finalDir = Install-App $targetDir $desktop $w.Pump } finally { if ($w.Form) { $w.Form.Close() } }
-  if ($null -ne $lan) { Set-LanSetting $lan }
 
   if (-not $Silent) {
-    [void][System.Windows.Forms.MessageBox]::Show("CineBox $NewVersion is installed.`n`nFind it in the Start menu. Your library data lives in $DataDir.$(if ((Get-LanSetting) -eq $true) { "`n`nOther devices on your network can open CineBox: the tray icon's menu shows the address to type." })", "CineBox Setup", "OK", "Information")
+    [void][System.Windows.Forms.MessageBox]::Show("CineBox $NewVersion is installed.`n`nFind it in the Start menu. Your library data lives in $DataDir.", "CineBox Setup", "OK", "Information")
   } else {
     Write-Host "CineBox $NewVersion installed to $finalDir"
   }

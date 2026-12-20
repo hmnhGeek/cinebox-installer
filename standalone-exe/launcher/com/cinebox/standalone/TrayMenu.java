@@ -1,5 +1,6 @@
 package com.cinebox.standalone;
 
+import com.webvideoplayer.player.lan.LanMode;
 import java.awt.AlphaComposite;
 import java.awt.Color;
 import java.awt.Dimension;
@@ -39,23 +40,28 @@ final class TrayMenu {
     private TrayMenu() {
     }
 
-    /** lanUrl is null when only this PC may connect (or no network was found). */
     static JPopupMenu build(int port, Runnable open, Runnable data,
-                            Runnable log, Runnable quit,
-                            String lanUrl, Runnable copyLan) {
+                            Runnable log, Runnable quit, LanMode.Status lan,
+                            Runnable turnOnLan, Runnable turnOffLan, Runnable showLan) {
         JPopupMenu menu = new JPopupMenu();
         menu.setBackground(BACKGROUND);
         menu.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(GOLD, 1),
                 BorderFactory.createEmptyBorder(6, 6, 6, 6)));
 
-        menu.add(new Header(port, lanUrl));
+        menu.add(new Header(port, lan));
         menu.add(new Rule());
         menu.add(new Item("Open CineBox", false, open));
         menu.add(new Item("Open data folder", false, data));
         menu.add(new Item("Open log file", false, log));
-        if (lanUrl != null) {
-            menu.add(new Item("Copy network address", false, copyLan));
+        menu.add(new Rule());
+        if (lan.on()) {
+            int devices = lan.devices().size();
+            menu.add(new Item("Show address and code" + (devices == 0 ? ""
+                    : devices == 1 ? " (1 device)" : " (" + devices + " devices)"), false, showLan));
+            menu.add(new Item("Turn off LAN mode", false, turnOffLan));
+        } else {
+            menu.add(new Item("Turn on LAN mode", false, turnOnLan));
         }
         menu.add(new Rule());
         menu.add(new Item("Quit CineBox", true, quit));
@@ -137,11 +143,14 @@ final class TrayMenu {
     private static final class Header extends JComponent {
         private final String address;
         private final String network;
+        private final Color networkColor;
 
-        Header(int port, String lanUrl) {
+        Header(int port, LanMode.Status lan) {
             this.address = "Running on localhost:" + port;
-            this.network = lanUrl == null ? null : "Network: " + lanUrl.replace("http://", "");
-            setPreferredSize(new Dimension(264, lanUrl == null ? 58 : 76));
+            this.network = !lan.on() ? "LAN mode is off"
+                    : lan.url() == null ? "LAN mode: no network" : "LAN: " + lan.url();
+            this.networkColor = lan.on() ? GOLD : MUTED;
+            setPreferredSize(new Dimension(264, 76));
             setOpaque(false);
         }
 
@@ -156,11 +165,9 @@ final class TrayMenu {
             g.setFont(new Font("Segoe UI", Font.PLAIN, 12));
             g.setColor(MUTED);
             g.drawString(address, 60, 44);
-            if (network != null) {
-                g.setFont(new Font("Segoe UI", Font.PLAIN, 11));
-                g.setColor(GOLD);
-                g.drawString(network, 60, 62);
-            }
+            g.setFont(new Font("Segoe UI", Font.PLAIN, 11));
+            g.setColor(networkColor);
+            g.drawString(network, 60, 62);
             g.dispose();
         }
     }

@@ -1,5 +1,7 @@
 package com.cinebox.standalone;
 
+import com.webvideoplayer.player.lan.LanMode;
+import com.webvideoplayer.player.standalone.StandaloneLan;
 import java.awt.AWTException;
 import java.awt.Color;
 import java.awt.Desktop;
@@ -40,7 +42,8 @@ import javax.swing.BoxLayout;
  *
  * <p>Starts the Spring Boot backend (which also serves the built UI),
  * keeps all user data in a per-user folder outside the install folder,
- * opens the browser and offers a tray icon to reopen or quit.
+ * opens the browser and offers a tray icon to reopen, share on the local
+ * network (LAN mode, always off at start-up) or quit.
  *
  * <p>Data location: {@code %LOCALAPPDATA%\CineBox}, or the folder named by
  * the {@code CINEBOX_DATA_DIR} environment variable. The database and the
@@ -93,7 +96,6 @@ public final class Launcher {
 
             splash = showSplash();
 
-            boolean lan = allowLan(dataDir);
             int port = pickPort();
 
             prepareProfileStorage(dbDir.resolve("person-profiles"));
@@ -103,8 +105,8 @@ public final class Launcher {
             System.setProperty("CINEBOX_PROFILE_STORAGE_PATH",
                     slash(dbDir.resolve("person-profiles")));
             System.setProperty("server.port", String.valueOf(port));
-            System.setProperty("server.address",
-                    lan ? "0.0.0.0" : "127.0.0.1");
+            // Always this computer only; LAN mode is turned on from the tray menu.
+            System.setProperty("server.address", "127.0.0.1");
             System.setProperty("cinebox.standalone.ui-dir", slash(uiDir));
 
             // Use the FFmpeg tools shipped inside the app folder, when present.
@@ -133,12 +135,7 @@ public final class Launcher {
             closeSplash(splash);
             splash = null;
 
-            String lanUrl = null;
-            if (lan) {
-                String address = lanAddress();
-                lanUrl = address == null ? null : "http://" + address + ":" + port;
-            }
-            addTrayIcon(port, dataDir, logsDir.resolve("cinebox.log"), lanUrl);
+            addTrayIcon(port, dataDir, logsDir.resolve("cinebox.log"));
 
             openOnStart(port);
         } catch (Throwable error) {
@@ -272,83 +269,17 @@ public final class Launcher {
         }
     }
 
-    /**
-     * Whether other devices on the network may connect. The environment
-     * variable CINEBOX_ALLOW_LAN (true/false) wins; otherwise the installer's
-     * choice in settings.properties (allowLan=true) in the data folder;
-     * otherwise local only.
-     */
-    private static boolean allowLan(Path dataDir) {
-        String env = System.getenv("CINEBOX_ALLOW_LAN");
-        if (env != null && !env.isBlank()) {
-            return "true".equalsIgnoreCase(env.trim());
-        }
-        Path file = dataDir.resolve("settings.properties");
-        if (!Files.isRegularFile(file)) {
-            return false;
-        }
-        try {
-            String text = Files.readString(file, StandardCharsets.UTF_8);
-            if (text.startsWith("\uFEFF")) {
-                text = text.substring(1);   // a byte-order mark would be read as part of the first key
-            }
-            java.util.Properties properties = new java.util.Properties();
-            properties.load(new java.io.StringReader(text));
-            return "true".equalsIgnoreCase(properties.getProperty("allowLan", "false").trim());
-        } catch (IOException | IllegalArgumentException ignored) {
-            return false;
-        }
-    }
-
-    /** This PC's home-network IPv4 address (Wi-Fi or Ethernet), or null. */
-    private static String lanAddress() {
-        String best = null;
-        try {
-            java.util.Enumeration<java.net.NetworkInterface> all =
-                    java.net.NetworkInterface.getNetworkInterfaces();
-            while (all != null && all.hasMoreElements()) {
-                java.net.NetworkInterface nic = all.nextElement();
-                String name = (nic.getDisplayName() + " " + nic.getName()).toLowerCase();
-                if (!nic.isUp() || nic.isLoopback() || nic.isVirtual()
-                        || name.contains("vethernet") || name.contains("virtualbox")
-                        || name.contains("vmware") || name.contains("hyper-v")
-                        || name.contains("wsl") || name.contains("docker")
-                        || name.contains("vpn") || name.contains("tap")) {
-                    continue;
-                }
-                java.util.Enumeration<InetAddress> addresses = nic.getInetAddresses();
-                while (addresses.hasMoreElements()) {
-                    InetAddress address = addresses.nextElement();
-                    if (address instanceof java.net.Inet4Address && address.isSiteLocalAddress()) {
-                        String text = address.getHostAddress();
-                        if (text.startsWith("192.168.")) {
-                            return text;
-                        }
-                        if (best == null) {
-                            best = text;
-                        }
-                    }
-                }
-            }
-        } catch (java.net.SocketException ignored) {
-            // no network information: the tray just omits the address
-        }
-        return best;
-    }
-
-    private static void addTrayIcon(int port, Path dataDir, Path logFile, String lanUrl) {
+    private static void addTrayIcon(int port, Path dataDir, Path logFile) {
         if (!SystemTray.isSupported()) {
             return;
         }
 
-        javax.swing.JPopupMenu menu = TrayMenu.build(port,
-                () -> openBrowser(port),
-                () -> openPath(dataDir),
-                () -> openPath(logFile),
-                () -> System.exit(0),
-                lanUrl,
-                () -> java.awt.Toolkit.getDefaultToolkit().getSystemClipboard()
-                        .setContents(new java.awt.datatransfer.StringSelection(lanUrl), null));
+        LanMode lan = StandaloneLan.lanMode();
+        LanWindow[] window = new LanWindow[1];
+        Runnable turnOff = () -> {
+            window[0].hide();
+            inBackground(lan::turnOff);
+        };
 
         TrayIcon tray = new TrayIcon(Brand.icon(64),
                 "CineBox - running on port " + port);
@@ -358,7 +289,21 @@ public final class Launcher {
                 if (event.isPopupTrigger()
                         || javax.swing.SwingUtilities.isRightMouseButton(event)) {
                     Point at = new Point(event.getXOnScreen(), event.getYOnScreen());
-                    SwingUtilities.invokeLater(() -> TrayMenu.show(menu, at));
+                    SwingUtilities.invokeLater(() -> {
+                        if (window[0] == null) {
+                            window[0] = new LanWindow(lan, turnOff);
+                        }
+                        // Built on every click, so it always shows the current LAN state.
+                        TrayMenu.show(TrayMenu.build(port,
+                                () -> openBrowser(port),
+                                () -> openPath(dataDir),
+                                () -> openPath(logFile),
+                                () -> System.exit(0),
+                                lan.status(),
+                                () -> inBackground(() -> turnOnLan(lan, window[0])),
+                                turnOff,
+                                window[0]::show), at);
+                    });
                 }
             }
         });
@@ -370,6 +315,24 @@ public final class Launcher {
         } catch (AWTException ignored) {
             // Without a tray icon the app still runs; quit from Task Manager.
         }
+    }
+
+    private static void turnOnLan(LanMode lan, LanWindow window) {
+        try {
+            lan.turnOn();
+            SwingUtilities.invokeLater(window::show);
+        } catch (IllegalStateException problem) {
+            SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(null,
+                    "LAN mode could not be turned on.\n\n" + problem.getMessage(),
+                    "CineBox", JOptionPane.WARNING_MESSAGE));
+        }
+    }
+
+    /** Opening and closing the network listener can take a moment; keep the menu responsive. */
+    private static void inBackground(Runnable work) {
+        Thread thread = new Thread(work, "cinebox-lan");
+        thread.setDaemon(true);
+        thread.start();
     }
 
     private static void openPath(Path path) {
@@ -458,7 +421,7 @@ public final class Launcher {
 
                         g.setFont(new Font("Segoe UI", Font.PLAIN, 14));
                         g.setColor(new Color(0xD8, 0xD3, 0xC6));
-                        String text = "Starting your library...";
+                        String text = "Starting your server...";
                         int tw = g.getFontMetrics().stringWidth(text);
                         g.drawString(text, (w - tw) / 2, h - 62);
 
