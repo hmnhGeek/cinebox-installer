@@ -11,8 +11,11 @@
   Desktop shortcut and an Apps & features entry.
 
   SAFETY, in plain terms
-  * Media is never touched. CineBox never copies or moves your movies, and
-    this script never looks at the folders your collections point to.
+  * Media is never touched. CineBox never copies or moves your movies or
+    photos, and this script never looks at the folders your collections point
+    to. (While running, CineBox saves small photo thumbnails in a hidden
+    ".cinebox-thumbs" folder beside your photos, and hover previews beside your
+    movies; the originals are never changed.)
   * The install folder is only ever written to if it is empty or already a
     CineBox install (marked by .cinebox-install). That stops anyone choosing
     a folder that holds their own files.
@@ -454,7 +457,7 @@ function Show-InstallPage([string]$initialDir) {
   $desk = Add-Check $f "Create a desktop shortcut" 34 182 300 $true
   $run = Add-Check $f "Start CineBox when setup finishes" 34 210 320 $true
   $lanBox = Add-Check $f "Let other devices on my network open CineBox (phone, TV, other PCs)" 34 238 492 $true
-  [void](Add-Text $f ("Your movies stay exactly where they are: CineBox never copies or moves them, and setup never touches your media folders.`n`nYour library data is kept separately in $DataDir, so updating or removing the app never erases it.`n`nNetwork access has no sign-in: only turn it on for a network you trust.") 34 276 492 100 $Ink.Muted 9)
+  [void](Add-Text $f ("Your movies and photos stay exactly where they are: CineBox never copies or moves them, and setup never touches your media folders.`n`nYour library data is kept separately in $DataDir, so updating or removing the app never erases it.`n`nNetwork access has no sign-in: only turn it on for a network you trust.") 34 276 492 100 $Ink.Muted 9)
   $install = Add-Btn $f "Install" 328 388 96 $true
   $cancel = Add-Btn $f "Cancel" 430 388 96 $false
   $state = @{ Result = "cancel" }
