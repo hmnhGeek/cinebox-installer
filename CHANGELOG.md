@@ -4,6 +4,10 @@ All notable changes to the CineBox installer and standalone build tooling are re
 
 ## Unreleased
 
+## 1.5.0 - 2026-12-20
+
+The installer wording covers photos, and the default build version is aligned with the CineBox 1.5.0 release.
+
 ## 1.4.0 - 2026-12-17
 
 No functional changes to the tooling. The default build version is aligned with the CineBox 1.4.0 release (sort menu for collections).
