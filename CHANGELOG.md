@@ -4,6 +4,10 @@ All notable changes to the CineBox installer and standalone build tooling are re
 
 ## Unreleased
 
+## 1.6.0 - 2026-12-21
+
+Adds LAN mode to the tray menu. CineBox always starts on this computer only, so anyone who used the old network option now turns on LAN mode each time.
+
 ### Added
 - LAN mode in the tray menu: turn it on to see the exact address for other devices and the code they must enter, and turn it off to disconnect them.
 - The LAN mode window lists the verified devices, with Disconnect for each one and Disconnect all.
