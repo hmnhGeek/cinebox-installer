@@ -4,6 +4,10 @@ All notable changes to the CineBox installer and standalone build tooling are re
 
 ## Unreleased
 
+## 1.7.0 - 2026-12-21
+
+No changes to the installer. The version is aligned with the CineBox 1.7.0 release (merging of duplicate actors).
+
 ## 1.6.0 - 2026-12-21
 
 Adds LAN mode to the tray menu. CineBox always starts on this computer only, so anyone who used the old network option now turns on LAN mode each time.
