@@ -281,7 +281,7 @@ Write-Host ("FFmpeg {0} bundled ({1} MB)" -f $FfmpegVersion, [math]::Round(((Get
 ) | Set-Content (Join-Path $appFolder "BUILD-INFO.txt") -Encoding UTF8
 
 # A distributable must never contain anyone's data.
-$leaked = Get-ChildItem $AppDist -Recurse -Force -Include *.db, *.db-wal, *.db-shm, person-profiles -ErrorAction SilentlyContinue
+$leaked = Get-ChildItem $AppDist -Recurse -Force -Include *.db, *.db-wal, *.db-shm, person-profiles, studio-profiles -ErrorAction SilentlyContinue
 if ($leaked) { Fail "Database or profile data found inside the build: $($leaked[0].FullName)" }
 Write-Host "No database or profile data inside the package."
 

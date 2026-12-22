@@ -4,6 +4,13 @@ All notable changes to the CineBox installer and standalone build tooling are re
 
 ## Unreleased
 
+## 1.8.0 - 2026-12-22
+
+Release of CineBox 1.8.0.
+
+### Changed
+- The build now fails if a studio banner folder (`studio-profiles`) ends up inside the distribution.
+
 ## 1.7.0 - 2026-12-21
 
 No changes to the installer. The version is aligned with the CineBox 1.7.0 release (merging of duplicate actors).
