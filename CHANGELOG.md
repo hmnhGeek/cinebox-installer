@@ -4,9 +4,6 @@ All notable changes to the CineBox installer and standalone build tooling are re
 
 ## Unreleased
 
-### Added
-- "Reset admin password" in the tray menu, for a forgotten administrator password. It works only at the computer itself.
-
 ### Changed
 - The build also fails if a profile picture folder (`user-profiles`) ends up inside the distribution.
 - The start-up and build checks allow for sign-in: a fresh install must ask for the administrator account and keep the library closed until then.
