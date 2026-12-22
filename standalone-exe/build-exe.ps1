@@ -281,7 +281,7 @@ Write-Host ("FFmpeg {0} bundled ({1} MB)" -f $FfmpegVersion, [math]::Round(((Get
 ) | Set-Content (Join-Path $appFolder "BUILD-INFO.txt") -Encoding UTF8
 
 # A distributable must never contain anyone's data.
-$leaked = Get-ChildItem $AppDist -Recurse -Force -Include *.db, *.db-wal, *.db-shm, person-profiles, studio-profiles -ErrorAction SilentlyContinue
+$leaked = Get-ChildItem $AppDist -Recurse -Force -Include *.db, *.db-wal, *.db-shm, person-profiles, studio-profiles, user-profiles -ErrorAction SilentlyContinue
 if ($leaked) { Fail "Database or profile data found inside the build: $($leaked[0].FullName)" }
 Write-Host "No database or profile data inside the package."
 
@@ -321,14 +321,17 @@ if (-not $SkipTest) {
       catch { if ($_.Exception.Response) { return @{ Code = [int]$_.Exception.Response.StatusCode; Body = "" } } else { throw } }
     }
     $results = @()
-    $api = Get-Status "$base/api/v1/collections"
-    $results += , @("API answers with an empty library", ($api.Code -eq 200 -and $api.Body.Trim() -eq "[]"))
+    $auth = Get-Status "$base/api/v1/auth/status"
+    $results += , @("A fresh install asks for the admin account", ($auth.Code -eq 200 -and $auth.Body -match '"setupNeeded":true' -and $auth.Body -match '"canSetUpHere":true'))
+    $locked = Get-Status "$base/api/v1/collections"
+    $results += , @("The library is closed until someone signs in", ($locked.Code -eq 401))
     $rootPage = Get-Status "$base/"
     $results += , @("UI is served at /", ($rootPage.Code -eq 200 -and $rootPage.Body -match 'id="root"'))
     $deep = Get-Status "$base/collections/some-id"
     $results += , @("Deep link falls back to the UI", ($deep.Code -eq 200 -and $deep.Body -match 'id="root"'))
+    # Signed out, an unknown API path is refused like any other; it is never the UI.
     $missingApi = Get-Status "$base/api/v1/does-not-exist"
-    $results += , @("Unknown API path is a real 404", ($missingApi.Code -eq 404))
+    $results += , @("Unknown API path is not served the UI", ($missingApi.Code -eq 401 -or $missingApi.Code -eq 404))
     $missingAsset = Get-Status "$base/assets/missing.js"
     $results += , @("Missing asset is a real 404", ($missingAsset.Code -eq 404))
     $results += , @("Fresh database created in the data folder", (Test-Path (Join-Path $smoke "data\cinebox.db")))

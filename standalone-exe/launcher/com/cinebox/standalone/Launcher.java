@@ -1,6 +1,8 @@
 package com.cinebox.standalone;
 
+import com.webvideoplayer.player.auth.PasswordReset;
 import com.webvideoplayer.player.lan.LanMode;
+import com.webvideoplayer.player.standalone.StandaloneAccounts;
 import com.webvideoplayer.player.standalone.StandaloneLan;
 import java.awt.AWTException;
 import java.awt.Color;
@@ -212,7 +214,7 @@ public final class Launcher {
                     Files.readString(portFile, StandardCharsets.UTF_8).trim());
 
             HttpURLConnection connection = (HttpURLConnection) new URL(
-                    "http://127.0.0.1:" + port + "/api/v1/collections")
+                    "http://127.0.0.1:" + port + "/api/v1/auth/status")
                     .openConnection();
             connection.setConnectTimeout(1500);
             connection.setReadTimeout(2500);
@@ -302,7 +304,8 @@ public final class Launcher {
                                 lan.status(),
                                 () -> inBackground(() -> turnOnLan(lan, window[0])),
                                 turnOff,
-                                window[0]::show), at);
+                                window[0]::show,
+                                Launcher::resetAdminPassword), at);
                     });
                 }
             }
@@ -326,6 +329,48 @@ public final class Launcher {
                     "LAN mode could not be turned on.\n\n" + problem.getMessage(),
                     "CineBox", JOptionPane.WARNING_MESSAGE));
         }
+    }
+
+    /**
+     * The way back in when the administrator's password is forgotten. Only the person at this
+     * computer can reach the tray menu.
+     */
+    private static void resetAdminPassword() {
+        int answer = JOptionPane.showConfirmDialog(null,
+                "Give the administrator a temporary password?\n\n"
+                        + "The current password stops working and the administrator is signed out.",
+                "CineBox", JOptionPane.OK_CANCEL_OPTION, JOptionPane.WARNING_MESSAGE);
+        if (answer != JOptionPane.OK_OPTION) {
+            return;
+        }
+        inBackground(() -> {
+            PasswordReset.Temporary temporary;
+            try {
+                temporary = StandaloneAccounts.passwordReset().resetAdmin().orElse(null);
+            } catch (RuntimeException problem) {
+                showLater("The password could not be reset. See the log file.");
+                return;
+            }
+            if (temporary == null) {
+                showLater("CineBox is not set up yet. Open it and create the admin account.");
+                return;
+            }
+            SwingUtilities.invokeLater(() -> {
+                // A field, not a label, so the password can be selected and copied.
+                javax.swing.JTextField password = new javax.swing.JTextField(temporary.password());
+                password.setEditable(false);
+                JOptionPane.showMessageDialog(null, new Object[]{
+                        "Sign in as \"" + temporary.username() + "\" with this temporary password.",
+                        password,
+                        "You will be asked to choose your own."
+                }, "CineBox", JOptionPane.INFORMATION_MESSAGE);
+            });
+        });
+    }
+
+    private static void showLater(String message) {
+        SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(null, message,
+                "CineBox", JOptionPane.WARNING_MESSAGE));
     }
 
     /** Opening and closing the network listener can take a moment; keep the menu responsive. */

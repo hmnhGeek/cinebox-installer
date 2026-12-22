@@ -42,7 +42,8 @@ final class TrayMenu {
 
     static JPopupMenu build(int port, Runnable open, Runnable data,
                             Runnable log, Runnable quit, LanMode.Status lan,
-                            Runnable turnOnLan, Runnable turnOffLan, Runnable showLan) {
+                            Runnable turnOnLan, Runnable turnOffLan, Runnable showLan,
+                            Runnable resetPassword) {
         JPopupMenu menu = new JPopupMenu();
         menu.setBackground(BACKGROUND);
         menu.setBorder(BorderFactory.createCompoundBorder(
@@ -63,6 +64,7 @@ final class TrayMenu {
         } else {
             menu.add(new Item("Turn on LAN mode", false, turnOnLan));
         }
+        menu.add(new Item("Reset admin password", false, resetPassword));
         menu.add(new Rule());
         menu.add(new Item("Quit CineBox", true, quit));
         return menu;
