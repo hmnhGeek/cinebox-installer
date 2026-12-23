@@ -212,7 +212,7 @@ public final class Launcher {
                     Files.readString(portFile, StandardCharsets.UTF_8).trim());
 
             HttpURLConnection connection = (HttpURLConnection) new URL(
-                    "http://127.0.0.1:" + port + "/api/v1/collections")
+                    "http://127.0.0.1:" + port + "/api/v1/auth/status")
                     .openConnection();
             connection.setConnectTimeout(1500);
             connection.setReadTimeout(2500);

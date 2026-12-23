@@ -87,7 +87,7 @@ try {
   $apiOk = $false
   if (Test-Path $portFile) {
     $port = (Get-Content $portFile).Trim()
-    try { $apiOk = ((Invoke-WebRequest "http://127.0.0.1:$port/api/v1/collections" -UseBasicParsing -TimeoutSec 20).StatusCode -eq 200) } catch { }
+    try { $apiOk = ((Invoke-WebRequest "http://127.0.0.1:$port/api/v1/auth/status" -UseBasicParsing -TimeoutSec 20).StatusCode -eq 200) } catch { }
   }
   Check "The installed app starts and serves its API" $apiOk
   Check "...on this computer only, whatever an older version had saved" ($apiOk -and (@(Get-NetTCPConnection -LocalPort $port -State Listen).LocalAddress -join ",") -eq "127.0.0.1")

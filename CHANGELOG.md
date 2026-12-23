@@ -4,6 +4,10 @@ All notable changes to the CineBox installer and standalone build tooling are re
 
 ## Unreleased
 
+### Changed
+- The build also fails if a profile picture folder (`user-profiles`) ends up inside the distribution.
+- The start-up and build checks allow for sign-in: a fresh install must ask for the administrator account and keep the library closed until then.
+
 ## 1.8.0 - 2026-12-22
 
 Release of CineBox 1.8.0.
