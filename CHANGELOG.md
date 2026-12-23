@@ -4,6 +4,12 @@ All notable changes to the CineBox installer and standalone build tooling are re
 
 ## Unreleased
 
+## 2.0.0 - 2026-12-23
+
+Release of CineBox 2.0.0: the Windows app and its build checks support user accounts.
+
+**After updating from 1.8.0:** close any open CineBox tabs, open CineBox again and press Ctrl+F5. The browser can otherwise show the old screen, which says it could not load collections.
+
 ### Changed
 - The build also fails if a profile picture folder (`user-profiles`) ends up inside the distribution.
 - The start-up and build checks allow for sign-in: a fresh install must ask for the administrator account and keep the library closed until then.
