@@ -274,10 +274,12 @@ public final class Launcher {
             return;
         }
 
-        LanMode lan = StandaloneLan.lanMode();
+        // CineBox can restart its server (after a restore), so LAN mode is looked up each time.
         LanWindow[] window = new LanWindow[1];
+        LanMode[] shown = new LanMode[1];
         Runnable turnOff = () -> {
             window[0].hide();
+            LanMode lan = StandaloneLan.lanMode();
             inBackground(lan::turnOff);
         };
 
@@ -290,8 +292,13 @@ public final class Launcher {
                         || javax.swing.SwingUtilities.isRightMouseButton(event)) {
                     Point at = new Point(event.getXOnScreen(), event.getYOnScreen());
                     SwingUtilities.invokeLater(() -> {
-                        if (window[0] == null) {
+                        LanMode lan = StandaloneLan.lanMode();
+                        if (window[0] == null || shown[0] != lan) {
+                            if (window[0] != null) {
+                                window[0].hide();
+                            }
                             window[0] = new LanWindow(lan, turnOff);
+                            shown[0] = lan;
                         }
                         // Built on every click, so it always shows the current LAN state.
                         TrayMenu.show(TrayMenu.build(port,
