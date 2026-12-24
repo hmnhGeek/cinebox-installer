@@ -4,6 +4,10 @@ All notable changes to the CineBox installer and standalone build tooling are re
 
 ## Unreleased
 
+## 2.1.0 - 2026-12-24
+
+Release of CineBox 2.1.0.
+
 ### Changed
 - The tray menu keeps controlling LAN mode after CineBox restarts itself to apply a restore.
 
