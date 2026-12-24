@@ -4,6 +4,9 @@ All notable changes to the CineBox installer and standalone build tooling are re
 
 ## Unreleased
 
+### Changed
+- The tray menu keeps controlling LAN mode after CineBox restarts itself to apply a restore.
+
 ## 2.0.0 - 2026-12-23
 
 Release of CineBox 2.0.0: the Windows app and its build checks support user accounts.
