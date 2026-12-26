@@ -4,6 +4,10 @@ All notable changes to the CineBox installer and standalone build tooling are re
 
 ## Unreleased
 
+## 2.3.0 - 2026-12-26
+
+Release of CineBox 2.3.0.
+
 ## 2.2.0 - 2026-12-25
 
 Release of CineBox 2.2.0.
