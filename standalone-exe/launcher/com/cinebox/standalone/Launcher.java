@@ -104,6 +104,9 @@ public final class Launcher {
                     slash(dbDir.resolve("cinebox.db")));
             System.setProperty("CINEBOX_PROFILE_STORAGE_PATH",
                     slash(dbDir.resolve("person-profiles")));
+            // Metadata providers the user adds: outside the app folder, so updates keep them.
+            System.setProperty("CINEBOX_PROVIDERS_PATH",
+                    slash(dataDir.resolve("providers")));
             System.setProperty("server.port", String.valueOf(port));
             // Always this computer only; LAN mode is turned on from the tray menu.
             System.setProperty("server.address", "127.0.0.1");
