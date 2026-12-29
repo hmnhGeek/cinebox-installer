@@ -4,7 +4,8 @@
 
 .DESCRIPTION
   Produces dist\CineBox\CineBox.exe (a self-contained app folder with its own
-  Java runtime) and a zip of it. Nothing about the developer's own setup is
+  Java runtime), a zip of it and the installer. Once the installer is made the
+  folder and zip are removed, so only the installer remains. Nothing about the developer's own setup is
   included: no database, no actor profiles, no keys, no settings. The first
   launch on the target machine creates a fresh empty database.
 
@@ -393,14 +394,19 @@ if (-not $NoInstaller) {
   if ($LASTEXITCODE -ne 0) { Fail "The installer build failed (see above)." }
 }
 
-$sizeMb = [math]::Round(((Get-ChildItem $AppDist -Recurse -File | Measure-Object Length -Sum).Sum) / 1MB)
 $zipMb = [math]::Round((Get-Item $zip).Length / 1MB)
+$sizeMb = [math]::Round(((Get-ChildItem $AppDist -Recurse -File | Measure-Object Length -Sum).Sum) / 1MB)
+# The installer carries the app inside it, so the folder and zip made above are not kept.
+if (-not $NoInstaller) {
+  Remove-Item -LiteralPath $zip -Force
+  try { Remove-Tree $AppDist } catch { Write-Host "Note: could not remove $AppDist" -ForegroundColor Yellow }
+}
 Write-Host ""
 Write-Host "Done." -ForegroundColor Green
-Write-Host "  exe : $AppDist\$AppName.exe   (folder ~$sizeMb MB)"
+if ($NoInstaller) { Write-Host "  exe : $AppDist\$AppName.exe   (folder ~$sizeMb MB)" }
 if (-not $NoInstaller) {
   $setupMb = [math]::Round((Get-Item $setupExe).Length / 1MB)
   Write-Host "  setup: $setupExe   (~$setupMb MB)  <- the file to hand out"
 }
-Write-Host "  zip : $zip   (~$zipMb MB)"
+if ($NoInstaller) { Write-Host "  zip : $zip   (~$zipMb MB)" }
 Write-Host "  data on the target machine: %LOCALAPPDATA%\CineBox  (created on first launch)"
