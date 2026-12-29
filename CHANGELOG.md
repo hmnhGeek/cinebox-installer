@@ -4,6 +4,8 @@ All notable changes to the CineBox installer and standalone build tooling are re
 
 ## Unreleased
 
+- The installed app keeps added metadata providers in its data folder, so updates keep them. Uninstall can remove them as a separate choice (`-DeleteProviders`).
+
 ## 2.5.0 - 2026-12-28
 
 Release of CineBox 2.5.0.

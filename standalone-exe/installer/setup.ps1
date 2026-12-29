@@ -25,9 +25,11 @@
   * Library data (database, actor profiles, settings, logs) lives in
     %LOCALAPPDATA%\CineBox and is KEPT on uninstall unless you tick the box
     to delete it. Updating never touches it.
+  * Metadata providers the user added are a separate choice, also kept unless
+    ticked, and are removed without following links or junctions inside them.
 
   Parameters other than -Uninstall exist for silent use and for tests:
-  -Silent, -InstallDir, -NoDesktopShortcut, -NoLaunch, -DeleteData,
+  -Silent, -InstallDir, -NoDesktopShortcut, -NoLaunch, -DeleteData, -DeleteProviders,
   -AllowLan / -LocalOnly (accepted for older scripts, no effect: CineBox always
   starts on this computer only, and LAN mode is turned on from its tray menu),
   -DataDir, -RegistryName, -StartMenuDir, -DesktopDir, -PayloadZip.
@@ -41,6 +43,7 @@ param(
   [switch]$NoDesktopShortcut,
   [switch]$NoLaunch,
   [switch]$DeleteData,
+  [switch]$DeleteProviders,
   [switch]$AllowLan,
   [switch]$LocalOnly,
   [string]$DataDir = "",
@@ -280,11 +283,24 @@ function Install-App([string]$dir, [bool]$desktop, [scriptblock]$pump) {
   return $dir
 }
 
+# The providers, what they cached and their temporary copies. A provider could leave a junction
+# pointing at the user's files, and PowerShell 5.1's recursive delete follows junctions, so this
+# uses rmdir, which removes a junction itself and leaves what it points at alone.
+function Remove-Providers {
+  foreach ($name in "providers", "provider-data", "provider-run") {
+    $p = Join-Path $DataDir $name
+    if (Test-Path -LiteralPath $p) {
+      & cmd.exe /d /c rmdir /s /q "$p"
+      if (Test-Path -LiteralPath $p) { throw "Couldn't remove $p. Close anything using it and try again." }
+    }
+  }
+}
+
 # ====================================================================
 # Uninstall
 # ====================================================================
 
-function Uninstall-App([string]$dir, [bool]$deleteData) {
+function Uninstall-App([string]$dir, [bool]$deleteData, [bool]$deleteProviders) {
   $dir = Full $dir
   $marker = Read-Marker $dir
   if (-not $marker -and -not (Test-Path -LiteralPath (Join-Path $dir $MarkerName))) {
@@ -303,12 +319,20 @@ function Uninstall-App([string]$dir, [bool]$deleteData) {
 
   Remove-OwnedFiles $dir
 
+  if ($deleteProviders) {
+    Log "deleting metadata providers in $DataDir"
+    Remove-Providers
+  }
+
   if ($deleteData) {
     Log "deleting library data in $DataDir"
     foreach ($name in "data", "logs", "instance.port", "settings.properties") {
       $p = Join-Path $DataDir $name
       if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p -Recurse -Force -ErrorAction Stop }
     }
+  }
+
+  if ($deleteData -or $deleteProviders) {
     if ((Test-Path -LiteralPath $DataDir) -and -not (Get-ChildItem -LiteralPath $DataDir -Force | Select-Object -First 1)) {
       Remove-Item -LiteralPath $DataDir -Force -ErrorAction SilentlyContinue
     }
@@ -477,6 +501,9 @@ function Show-UninstallPage([string]$dir) {
   [void](Add-Text $f ("Your library data (collections, watch progress, actor profiles, settings and saved keys) is kept in:`n$DataDir`n`nKeep it if you might reinstall later; CineBox will pick up exactly where you left off.") 34 144 492 90 $Ink.Muted 9.5)
   $wipe = Add-Check $f "Also delete my library data (cannot be undone)" 34 246 480 $false
   $wipe.ForeColor = $Ink.Danger
+  $drop = Add-Check $f "Also remove my metadata providers" 34 276 480 $false
+  $drop.ForeColor = $Ink.Danger
+  [void](Add-Text $f "Kept providers need your library data: without it, add uploaded ones again." 52 302 470 36 $Ink.Muted 8.5)
   $go = Add-Btn $f "Uninstall" 328 388 96 $true
   $cancel = Add-Btn $f "Cancel" 430 388 96 $false
   $state = @{ Result = "cancel" }
@@ -490,7 +517,7 @@ function Show-UninstallPage([string]$dir) {
   $cancel.Add_Click({ $f.Close() })
   $f.CancelButton = $cancel
   [void]$f.ShowDialog()
-  return @{ Result = $state.Result; DeleteData = $wipe.Checked }
+  return @{ Result = $state.Result; DeleteData = $wipe.Checked; DeleteProviders = $drop.Checked }
 }
 
 # Small non-modal window with a moving bar; returns a pump scriptblock.
@@ -520,13 +547,15 @@ function Show-Working([string]$text) {
 
 function Invoke-Uninstall-Flow([string]$dir) {
   $deleteData = $DeleteData.IsPresent
+  $deleteProviders = $DeleteProviders.IsPresent
   if (-not $Silent) {
     $choice = Show-UninstallPage $dir
     if ($choice.Result -ne "uninstall") { exit 2 }
     $deleteData = [bool]$choice.DeleteData
+    $deleteProviders = [bool]$choice.DeleteProviders
   }
   $w = Show-Working "Uninstalling CineBox..."
-  try { Uninstall-App $dir $deleteData } finally { if ($w.Form) { $w.Form.Close() } }
+  try { Uninstall-App $dir $deleteData $deleteProviders } finally { if ($w.Form) { $w.Form.Close() } }
   $kept = if ($deleteData) { "Your library data was deleted." } else { "Your library data was kept in $DataDir." }
   Say "CineBox was uninstalled.`n`nYour movies were not touched. $kept"
 }
@@ -545,6 +574,7 @@ try {
                    "-RegistryName", "`"$RegistryName`"", "-DataDir", "`"$DataDir`"", "-StartMenuDir", "`"$StartMenuDir`"", "-DesktopDir", "`"$DesktopDir`"")
       if ($Silent)     { $argList += "-Silent" }
       if ($DeleteData) { $argList += "-DeleteData" }
+      if ($DeleteProviders) { $argList += "-DeleteProviders" }
       $child = Start-Process powershell.exe -ArgumentList $argList -PassThru -WindowStyle Hidden
       if ($Silent) { $child.WaitForExit(); exit $child.ExitCode }
       exit 0

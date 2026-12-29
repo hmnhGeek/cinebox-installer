@@ -102,6 +102,9 @@ try {
   Check "...and the app is still installed" ((Test-Path "$installDir\CineBox.exe") -and (Test-Path $regPath))
 
   # --- uninstall (data kept) ----------------------------------------------------
+  New-Item -ItemType Directory -Force -Path "$dataDir\providers\sample" | Out-Null
+  Set-Content "$dataDir\providers\sample\main.py" "a provider"
+  & cmd.exe /d /c mklink /J "$dataDir\providers\sample\films" "$media" | Out-Null
   Set-Content "$installDir\my-notes.txt" "not part of CineBox"
   $code = Run-Setup "$installDir\uninstall\setup.ps1" @("-Uninstall")
   Check "Uninstall (from the installed copy) succeeds" ($code -eq 0)
@@ -110,6 +113,7 @@ try {
   Check "Shortcuts removed" (-not (Test-Path "$startMenu\CineBox.lnk") -and -not (Test-Path "$desktop\CineBox.lnk"))
   Check "Apps & features entry removed" (-not (Test-Path $regPath))
   Check "Library data KEPT by default" (Test-Path "$dataDir\data\cinebox.db")
+  Check "Metadata providers KEPT by default" (Test-Path "$dataDir\providers\sample\main.py")
   Check "Movie folder untouched" ((Get-FileHash (Join-Path $media "Some Movie (2020).mkv")).Hash -eq $mediaBefore)
   Remove-Item "$installDir\my-notes.txt" -Force; Remove-Item $installDir -Force -ErrorAction SilentlyContinue
 
@@ -119,7 +123,7 @@ try {
   Check "-NoDesktopShortcut is honoured" (-not (Test-Path "$desktop\CineBox.lnk"))
   $code = Run-Setup $setup @("-InstallDir", "`"$installDir`"", "-NoLaunch", "-NoDesktopShortcut", "-AllowLan")
   Check "The old -AllowLan switch is still accepted" ($code -eq 0)
-  $code = Run-Setup "$installDir\uninstall\setup.ps1" @("-Uninstall", "-DeleteData")
+  $code = Run-Setup "$installDir\uninstall\setup.ps1" @("-Uninstall", "-DeleteData", "-DeleteProviders")
   Check "Uninstall with 'delete my data' succeeds" ($code -eq 0)
   Check "Library data deleted only when asked" (-not (Test-Path $dataDir))
   Check "Install folder gone when nothing else was in it" (-not (Test-Path $installDir))
