@@ -4,6 +4,10 @@ All notable changes to the CineBox installer and standalone build tooling are re
 
 ## Unreleased
 
+## 2.6.1 - 2026-12-30
+
+Release of CineBox 2.6.1.
+
 - The build removes its app folder and zip once the installer is made, leaving only the installer. `-NoInstaller` still keeps them.
 
 ## 2.6.0 - 2026-12-29
