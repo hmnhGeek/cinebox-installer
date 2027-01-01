@@ -4,6 +4,12 @@ All notable changes to the CineBox installer and standalone build tooling are re
 
 ## Unreleased
 
+## 2.7.0 - 2027-01-01
+
+Release of CineBox 2.7.0.
+
+- The build also fails if a wishlist picture folder (`wishlist-profiles`) ends up inside the distribution.
+
 ## 2.6.1 - 2026-12-30
 
 Release of CineBox 2.6.1.
